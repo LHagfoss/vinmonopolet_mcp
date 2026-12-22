@@ -57,3 +57,15 @@ WHERE Percentage > 10
 ORDER BY CostPerLiter DESC
 LIMIT 5
 ```
+
+## Terminal commands
+
+```sh
+cargo build --release --locked
+mkdir -p ~/.local/bin
+install -m 755 target/release/vinmonopolet_mcp ~/.local/bin/vinmonopolet
+vinmonopolet --help
+vinmonopolet schema
+```
+
+Run `vinmonopolet sql 'SELECT count(*) FROM Products'` for a read-only query. Set VINMONOPOLET_DB_PATH or link your database to `~/.config/vinmonopolet/vinmonopolet.db`.

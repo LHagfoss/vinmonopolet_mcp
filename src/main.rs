@@ -46,6 +46,12 @@ impl Config {
 }
 
 fn find_default_database() -> Option<PathBuf> {
+    if let Some(home) = env::var_os("HOME") {
+        let path = PathBuf::from(home).join(".config/vinmonopolet/vinmonopolet.db");
+        if path.is_file() {
+            return Some(path);
+        }
+    }
     let candidates = [
         PathBuf::from("vinmonopolet.db"),
         PathBuf::from("../vinmonopolet-database-mcp/vinmonopolet.db"),
@@ -234,8 +240,38 @@ impl ServerHandler for VinmonopoletMcp {
     }
 }
 
+const HELP: &str = "Usage: vinmonopolet schema | sql 'SELECT ...'\nSet VINMONOPOLET_DB_PATH to the SQLite database.";
 #[tokio::main]
 async fn main() -> Result<()> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    match args.as_slice() {
+        [] if env::args()
+            .next()
+            .and_then(|s| PathBuf::from(s).file_stem().map(|v| v == "vinmonopolet"))
+            .unwrap_or(false) =>
+        {
+            println!("{HELP}");
+            return Ok(());
+        }
+        [] => {}
+        [flag] if flag == "--help" || flag == "-h" => {
+            println!("{HELP}");
+            return Ok(());
+        }
+        [cmd] if cmd == "schema" => {
+            println!("{}", build_instructions(&Config::from_env()?));
+            return Ok(());
+        }
+        [cmd, sql] if cmd == "sql" => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&execute_select(Config::from_env()?, sql.clone())?)?
+            );
+            return Ok(());
+        }
+        _ => anyhow::bail!("{HELP}"),
+    }
+
     let cfg = Config::from_env()?;
     open_database(&cfg.db_path)?;
     eprintln!(
